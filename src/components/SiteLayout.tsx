@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { useState } from "react";
 import { LOGO_IMG } from "@/lib/fleet";
 import { ChatWidget } from "@/components/ChatWidget";
 import { COMPANY, SOCIALS, TAGLINE } from "@/lib/company";
@@ -14,7 +15,23 @@ const NAV = [
   { to: "/contact", label: "Contact us" },
 ] as const;
 
+// Only these show on mobile top bar
+const MOBILE_TOP = [
+  { to: "/", label: "Home" },
+  { to: "/booking", label: "Booking" },
+  { to: "/track", label: "Track" },
+];
+
+// Only these show inside hamburger menu on mobile
+const MOBILE_MENU = [
+  { to: "/services", label: "Services" },
+  { to: "/about", label: "About" },
+  { to: "/investor", label: "Investor" },
+  { to: "/contact", label: "Contact us" },
+];
+
 export function SiteLayout({ children }: { children: ReactNode }) {
+  const [menuOpen, setMenuOpen] = useState(false);
   return (
     <div className="flex min-h-screen flex-col font-sans">
       <div className="hidden bg-primary text-xs text-primary-foreground md:block">
@@ -24,15 +41,17 @@ export function SiteLayout({ children }: { children: ReactNode }) {
         </div>
       </div>
       <header className="sticky top-0 z-40 border-b bg-card/95 shadow-sm backdrop-blur">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-3">
-          <Link to="/" className="flex items-center gap-3">
-            <img src={LOGO_IMG} alt="FASWA logo" className="h-16 w-16 rounded-md object-contain" />
+        <div className="mx-auto flex max-w-6xl flex-nowrap items-center justify-between gap-2 px-4 py-3 md:px-6">
+          <Link to="/" className="flex shrink-0 items-center gap-2 md:gap-3">
+            <img src={LOGO_IMG} alt="FASWA logo" className="h-10 w-10 rounded-md object-contain md:h-16 md:w-16" />
             <span className="leading-tight">
-              <span className="block font-display text-6xl leading-none tracking-wide text-primary md:text-7xl">FASWA</span>
-              <span className="block text-sm font-bold uppercase tracking-wider text-muted-foreground">Transport and Logistics Ltd</span>
+              <span className="block font-display text-4xl leading-none tracking-wide text-primary md:text-7xl">FASWA</span>
+              <span className="block text-[10px] font-bold uppercase tracking-wider text-muted-foreground md:text-sm">Transport and Logistics Ltd</span>
             </span>
           </Link>
-          <nav className="flex flex-wrap items-center gap-1 text-sm font-semibold">
+
+          {/* DESKTOP MENU - shows all links, hidden on mobile */}
+          <nav className="hidden items-center gap-1 text-sm font-semibold md:flex">
             {NAV.map((n) => (
               <Link
                 key={n.to}
@@ -45,7 +64,45 @@ export function SiteLayout({ children }: { children: ReactNode }) {
               </Link>
             ))}
           </nav>
+
+          {/* MOBILE MENU - only Home, Booking, Track + hamburger */}
+          <div className="flex items-center gap-1 md:hidden">
+            {MOBILE_TOP.map((n) => (
+              <Link
+                key={n.to}
+                to={n.to}
+                activeOptions={{ exact: true }}
+                className="rounded-md px-2 py-2 text-[13px] font-semibold text-foreground hover:bg-secondary"
+                activeProps={{ className: "bg-primary text-primary-foreground hover:bg-primary" }}
+              >
+                {n.label}
+              </Link>
+            ))}
+            <button
+              onClick={() => setMenuOpen(!menuOpen)}
+              className="rounded-md px-2 py-2 text-xl font-bold text-foreground hover:bg-secondary"
+              aria-label="Open menu"
+            >
+              ☰
+            </button>
+          </div>
         </div>
+
+        {/* MOBILE DROPDOWN - shows when hamburger is tapped */}
+        {menuOpen && (
+          <div className="border-t bg-card px-4 py-2 md:hidden">
+            {MOBILE_MENU.map((n) => (
+              <Link
+                key={n.to}
+                to={n.to}
+                onClick={() => setMenuOpen(false)}
+                className="block rounded-md px-3 py-3 text-sm font-semibold text-foreground hover:bg-secondary"
+              >
+                {n.label}
+              </Link>
+            ))}
+          </div>
+        )}
       </header>
       <main className="flex-1">{children}</main>
       <footer className="bg-primary text-sm text-primary-foreground">
