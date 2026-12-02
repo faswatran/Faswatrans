@@ -31,9 +31,10 @@ export type Database = {
           reference: string
           service: string
           status: string
-          tracking: Json
+          tracking: NonNullable<Json>
           travel_date: string
         }
+        ComputedFields: never
         Insert: {
           approved_at?: string | null
           completed_at?: string | null
@@ -50,7 +51,7 @@ export type Database = {
           reference?: string
           service: string
           status?: string
-          tracking?: Json
+          tracking?: NonNullable<Json>
           travel_date: string
         }
         Update: {
@@ -69,7 +70,7 @@ export type Database = {
           reference?: string
           service?: string
           status?: string
-          tracking?: Json
+          tracking?: NonNullable<Json>
           travel_date?: string
         }
         Relationships: []
@@ -82,6 +83,7 @@ export type Database = {
           name: string
           photo_url: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -108,6 +110,7 @@ export type Database = {
           photo_url: string | null
           title: string
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           created_at?: string
@@ -134,6 +137,7 @@ export type Database = {
           updated_at: string
           value: string
         }
+        ComputedFields: never
         Insert: {
           key: string
           updated_at?: string
@@ -152,6 +156,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
