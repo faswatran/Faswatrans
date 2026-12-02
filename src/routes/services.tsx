@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Briefcase, Bus, MapPinned, Package, PartyPopper, Truck } from "lucide-react";
+import { Briefcase, Bus, Clock, MapPinned, Package, PartyPopper, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHero, SiteLayout } from "@/components/SiteLayout";
 import { HIACE_IMG } from "@/lib/fleet";
@@ -8,7 +8,7 @@ export const Route = createFileRoute("/services")({
   head: () => ({
     meta: [
       { title: "Our Services — FASWA Transport and Logistics Ltd" },
-      { name: "description", content: "Staff booking, event hiring, passenger travel, cargo delivery and vehicle hire from FASWA." },
+      { name: "description", content: "Staff booking, event hiring, hourly driver hire, passenger travel, cargo delivery and vehicle hire from FASWA." },
       { property: "og:title", content: "Our Services — FASWA Transport and Logistics" },
       { property: "og:description", content: "Staff transport, event hiring, travel and logistics across Nigeria." },
       { property: "og:type", content: "website" },
@@ -25,6 +25,7 @@ const ITEMS = [
   { icon: Bus, title: "Passenger travel", text: "Air-conditioned coaches on major intercity routes across Nigeria." },
   { icon: Package, title: "Goods & cargo delivery", text: "Safe, tracked movement of parcels and goods between cities." },
   { icon: Truck, title: "Vehicle hire", text: "Charter a vehicle with a professional driver for any trip." },
+  { icon: Clock, title: "Hire a Driver", text: "Hire a professional driver by the hour, with a minimum booking of 2 hours." },
 ];
 
 function Services() {

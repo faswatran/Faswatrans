@@ -84,6 +84,7 @@ const SERVICE_TABS = [
   { key: "Staff booking", label: "Staff orders" },
   { key: "Event hiring", label: "Event orders" },
   { key: "Private charter", label: "Private orders" },
+  { key: "Hire a Driver", label: "Driver hire orders" },
   { key: "Delivery", label: "Delivery orders" },
 ] as const;
 
@@ -346,7 +347,7 @@ function OrderRow({ b, showService, onStatus, onAdvance, onFinish, onDelete }: {
           </>
         )}
         {next && <Button size="sm" onClick={() => onAdvance(b)}>Mark {next.label.toLowerCase()}</Button>}
-               {b.status === "approved" && (b.service === "Event hiring" || b.service === "Private charter" || b.service === "Staff booking") && (
+               {b.status === "approved" && (b.service === "Event hiring" || b.service === "Private charter" || b.service === "Staff booking" || b.service === "Hire a Driver") && (
           <Button size="sm" onClick={() => onFinish(b)}>Mark finished</Button>
         )}
         {b.status === "completed" && (
@@ -361,6 +362,7 @@ function OrderRow({ b, showService, onStatus, onAdvance, onFinish, onDelete }: {
       <CollapsibleContent className="mt-3 space-y-1 rounded-lg bg-muted p-3 text-sm">
         <p>{b.full_name.endsWith(" request") ? "" : `${b.full_name} · `}{b.phone} · {b.email}</p>
         {b.service === "Event hiring" && <p className="text-muted-foreground">{b.passengers} people</p>}
+        {b.service === "Hire a Driver" && b.duration_hours !== null && <p className="text-muted-foreground">Requested duration: {b.duration_hours} hours</p>}
         {b.notes && <p className="whitespace-pre-line italic text-muted-foreground">{b.notes}</p>}
         {b.service === "Delivery" && b.status !== "pending" && b.status !== "declined" && (
           <p className="text-muted-foreground">Tracking: {parseTracking(b.tracking).map((t) => t.stage.replace("_", " ")).join(" → ") || "approved, waiting for pickup"}</p>

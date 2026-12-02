@@ -24,6 +24,7 @@ export const SERVICES = [
   "Passenger seat",
   "Goods / cargo delivery",
   "Vehicle hire",
+  "Hire a Driver (minimum 2 hours)",
 ] as const;
 
 export function waLink(text: string, number = COMPANY.whatsapp) {

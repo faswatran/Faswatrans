@@ -18,6 +18,7 @@ export function BookingForm({ service }: { service: BookingService }) {
   const isEvent = service === "Event hiring";
   const isCharter = service === "Private charter";
   const isDelivery = service === "Delivery";
+  const isDriverHire = service === "Hire a Driver";
   const hasReturn = isEvent || isCharter;
   const [photo, setPhoto] = useState<{ type: "image/jpeg"; data: string; preview: string } | null>(null);
   const [vehicle, setVehicle] = useState<(typeof CHARTER_VEHICLES)[number]>("Toyota Camry");
@@ -45,6 +46,7 @@ export function BookingForm({ service }: { service: BookingService }) {
           passengers: isEvent ? Number(f.get("passengers")) : undefined,
           return_trip: hasReturn && returnTrip,
           vehicle: isCharter ? vehicle : undefined,
+          duration_hours: isDriverHire ? Number(f.get("duration_hours")) : undefined,
           photo: isDelivery && photo ? { type: photo.type, data: photo.data } : undefined,
           items: isDelivery ? String(f.get("items")) : undefined,
         },
@@ -74,7 +76,7 @@ export function BookingForm({ service }: { service: BookingService }) {
       </div>
     );
 
-  const destLabel = isDelivery ? "Delivery address" : isCharter ? "Destination" : "Staff destination";
+  const destLabel = isDelivery ? "Delivery address" : isCharter ? "Destination" : isDriverHire ? "Destination / area" : "Staff destination";
   return (
     <form key={service} onSubmit={onSubmit} className="grid gap-5 sm:grid-cols-2">
       <Field name="full_name" label="Full name" autoComplete="name" placeholder="Enter your full name" minLength={2} maxLength={120} className="sm:col-span-2" />
@@ -83,6 +85,7 @@ export function BookingForm({ service }: { service: BookingService }) {
       <Field name="origin" label="Pickup location" placeholder="Street, area or landmark" minLength={2} maxLength={60} />
       <Field name="pickup_date" label="Pickup date" type="date" className="sm:col-span-2" />
       <Field name="pickup_time" label="Pickup time" type="time" className="sm:col-span-2" />
+      {isDriverHire && <Field name="duration_hours" label="Hours to hire the driver" type="number" min={2} step={1} placeholder="Minimum 2 hours" className="sm:col-span-2" />}
       {!isEvent && <Field name="destination" label={destLabel} placeholder={isDelivery ? "Where should we deliver?" : "Address or destination"} minLength={2} maxLength={60} className={isEvent ? "" : "sm:col-span-2"} />}
       {isDelivery && <Field name="items" label="What are we delivering?" placeholder="e.g. 3 cartons, documents" minLength={2} maxLength={120} className="sm:col-span-2" />}
       {isDelivery && (
@@ -149,7 +152,7 @@ function bookingErrorMessage(err: unknown) {
   try {
     const issues = JSON.parse(raw) as { path?: string[]; message?: string }[];
     if (Array.isArray(issues) && issues[0]) {
-      const field: Record<string, string> = { full_name: "Full name", email: "Email", phone: "WhatsApp number", origin: "Pickup location", pickup_at: "Pickup date & time", pickup_date: "Pickup date", pickup_time: "Pickup time", destination: "Destination", passengers: "Number of people", items: "Item description", photo: "Photo", vehicle: "Vehicle" };
+      const field: Record<string, string> = { full_name: "Full name", email: "Email", phone: "WhatsApp number", origin: "Pickup location", pickup_at: "Pickup date & time", pickup_date: "Pickup date", pickup_time: "Pickup time", destination: "Destination", passengers: "Number of people", duration_hours: "Driver hire duration", items: "Item description", photo: "Photo", vehicle: "Vehicle" };
       const i = issues[0] as { path?: string[]; message?: string };
       const name = field[i.path?.[0] ?? ""];
       return name ? `${name}: ${i.message ?? "please check this field."}` : i.message ?? "Please check your details and try again.";

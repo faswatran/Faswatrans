@@ -11,7 +11,7 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "FASWA Transport and Logistics Ltd — Staff transport, event hiring & logistics" },
-      { name: "description", content: "Staff booking, event hiring and logistics across Nigeria with Toyota Hiace, Sienna and Camry vehicles." },
+      { name: "description", content: "Staff booking, event hiring, hourly driver hire and logistics across Nigeria with Toyota Hiace, Sienna and Camry vehicles." },
       { property: "og:title", content: "FASWA Transport and Logistics Ltd" },
       { property: "og:description", content: "Fast & Affordable, Safe Ways Always. Book staff transport or event vehicles online." },
       { property: "og:type", content: "website" },
@@ -38,7 +38,7 @@ function Index() {
         <div className="relative mx-auto flex min-h-[85vh] max-w-6xl flex-col justify-center px-6 text-on-dark">
           <p className="mb-4 text-sm font-semibold uppercase tracking-[0.25em] text-accent">{TAGLINE}</p>
           <h1 className="max-w-2xl font-display text-5xl leading-[1.05] md:text-7xl">Moving People. Moving Businesses.</h1>
-          <p className="mt-6 max-w-lg text-lg opacity-90">Staff transport, event hiring and logistics across Nigeria, booked online in minutes.</p>
+          <p className="mt-6 max-w-lg text-lg opacity-90">Staff transport, event hiring, driver hire by the hour and logistics across Nigeria.</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Button asChild size="lg" variant="accent"><Link to="/booking">Book now</Link></Button>
             <Button asChild size="lg" variant="whatsapp">
@@ -97,6 +97,7 @@ function Index() {
             { icon: PartyPopper, title: "Event hiring", text: "Vehicles for weddings, conferences and outings." },
             { icon: MapPin, title: "Inter-state trip", text: "Comfortable travel between states across Nigeria." },
             { icon: Package, title: "Logistics", text: "Move parcels, documents and goods between cities." },
+            { icon: Clock, title: "Hire a Driver", text: "Hire a professional driver by the hour, with a 2-hour minimum." },
           ].map((s) => (
             <div key={s.title} className="rounded-2xl border bg-card p-6 transition hover:shadow-lift">
               <s.icon className="h-8 w-8 text-accent" />

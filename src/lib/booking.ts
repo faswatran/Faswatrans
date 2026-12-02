@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const BOOKING_SERVICES = ["Staff booking", "Event hiring", "Private charter", "Delivery"] as const;
+export const BOOKING_SERVICES = ["Staff booking", "Event hiring", "Private charter", "Delivery", "Hire a Driver"] as const;
 export const CHARTER_VEHICLES = ["Toyota Camry", "Toyota Sienna", "Toyota Hiace"] as const;
 export type BookingService = (typeof BOOKING_SERVICES)[number];
 
@@ -16,6 +16,7 @@ export const bookingRequestSchema = z.object({
   return_trip: z.boolean().default(false),
   items: z.string().trim().max(120).optional(),
   vehicle: z.enum(CHARTER_VEHICLES).optional(),
+  duration_hours: z.number().int().min(2, "Hire a Driver bookings need at least 2 hours.").optional(),
   photo: z.object({
     type: z.enum(["image/jpeg", "image/png", "image/webp"]),
     data: z.string().min(10).max(8_000_000), // base64, about 6MB
@@ -24,6 +25,9 @@ export const bookingRequestSchema = z.object({
   const needsDestination = data.service !== "Event hiring";
   if (needsDestination && (!data.destination || data.destination.length < 2)) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["destination"], message: "Enter the destination." });
+  }
+  if (data.service === "Hire a Driver" && data.duration_hours === undefined) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["duration_hours"], message: "Enter at least 2 hours." });
   }
   if (data.service === "Event hiring" && data.passengers === undefined) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["passengers"], message: "Enter the number of people." });
@@ -49,6 +53,7 @@ export function toBookingRecord(data: z.infer<typeof bookingRequestSchema>) {
     s === "Staff booking" ? "Staff count: to be confirmed"
     : s === "Delivery" ? `Items: ${data.items}`
     : s === "Private charter" ? `Vehicle: ${data.vehicle}\n${journey}`
+    : s === "Hire a Driver" ? `Hire duration: ${data.duration_hours} hours`
     : journey;
   return {
     service: s,
@@ -59,6 +64,7 @@ export function toBookingRecord(data: z.infer<typeof bookingRequestSchema>) {
     destination: s === "Event hiring" ? "To be confirmed" : data.destination ?? "",
     travel_date,
     passengers: s === "Event hiring" ? data.passengers ?? 1 : 1,
+    duration_hours: s === "Hire a Driver" ? data.duration_hours ?? null : null,
     notes: [`Pickup time: ${pickup_time} (local time at pickup)`, extra].join("\n"),
   };
 }
@@ -103,7 +109,7 @@ export function deliveryUpdateText(stage: DeliveryStage, reference: string, trac
 }
 
 export function appreciationText(service: string, reference: string, fullName?: string) {
-  const kind = service === "Event hiring" ? "event trip" : "private charter";
+  const kind = service === "Event hiring" ? "event trip" : service === "Hire a Driver" ? "driver hire" : "private charter";
   return `${customerGreeting(fullName)}, thank you for riding with FASWA! Your ${kind} #${reference} is complete. We truly appreciate you choosing FASWA Transport and Logistics Ltd and look forward to moving you again. Fast & Affordable, Safe Ways Always.`;
 }
 

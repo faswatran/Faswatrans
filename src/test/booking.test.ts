@@ -6,7 +6,7 @@ const contact = { full_name: "Ada Okafor", email: "booking@example.com", phone: 
 describe("Customer names", () => {
   const extra = { destination: "Lekki", passengers: 12, vehicle: "Toyota Sienna", items: "Documents", photo: { type: "image/jpeg", data: "aGVsbG8gd29ybGQ=" } };
   it.each(BOOKING_SERVICES)("requires and saves a trimmed full name for %s", (service) => {
-    const input = { ...contact, ...extra, service };
+    const input = { ...contact, ...extra, ...(service === "Hire a Driver" ? { duration_hours: 2 } : {}), service };
     expect(bookingRequestSchema.safeParse({ ...input, full_name: undefined }).success).toBe(false);
     expect(bookingRequestSchema.safeParse({ ...input, full_name: "  " }).success).toBe(false);
     expect(toBookingRecord(bookingRequestSchema.parse({ ...input, full_name: " Ada Okafor " })).full_name).toBe("Ada Okafor");
@@ -61,6 +61,25 @@ describe("Private charter and delivery", () => {
     expect(bookingRequestSchema.safeParse({ ...contact, service: "Delivery", destination: "Lekki", items: "3 cartons" }).success).toBe(false);
     const row = toBookingRecord(bookingRequestSchema.parse({ ...contact, service: "Delivery", destination: "Lekki", items: "3 cartons", photo }));
     expect(row.notes).toContain("Items: 3 cartons");
+  });
+});
+
+describe("Hire a Driver", () => {
+  it("requires a whole-number duration of at least 2 hours", () => {
+    expect(bookingRequestSchema.safeParse({ ...contact, service: "Hire a Driver", destination: "Lekki", duration_hours: 2 }).success).toBe(true);
+    expect(bookingRequestSchema.safeParse({ ...contact, service: "Hire a Driver", destination: "Lekki", duration_hours: 1 }).success).toBe(false);
+    expect(bookingRequestSchema.safeParse({ ...contact, service: "Hire a Driver", destination: "Lekki", duration_hours: 1.5 }).success).toBe(false);
+    expect(bookingRequestSchema.safeParse({ ...contact, service: "Hire a Driver", destination: "Lekki" }).success).toBe(false);
+  });
+
+  it("saves the requested hours on the booking", () => {
+    const row = toBookingRecord(bookingRequestSchema.parse({ ...contact, service: "Hire a Driver", destination: "Lekki", duration_hours: 3 }));
+    expect(row.duration_hours).toBe(3);
+    expect(row.notes).toContain("Hire duration: 3 hours");
+  });
+
+  it("uses a driver-hire completion message", () => {
+    expect(appreciationText("Hire a Driver", "ABC123", "Ada Okafor")).toContain("Your driver hire #ABC123 is complete.");
   });
 });
 import { nextDeliveryStage, normalizeReference, parseTracking } from "@/lib/booking";

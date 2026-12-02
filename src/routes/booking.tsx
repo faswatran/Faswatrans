@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { Briefcase, Car, Package, PartyPopper } from "lucide-react";
+import { Briefcase, Car, Clock, Package, PartyPopper } from "lucide-react";
 import { BookingForm } from "@/components/BookingForm";
 import { PageHero, SiteLayout } from "@/components/SiteLayout";
 import { HIACE_IMG } from "@/lib/fleet";
@@ -10,9 +10,9 @@ export const Route = createFileRoute("/booking")({
   head: () => ({
     meta: [
       { title: "Book Online — FASWA Transport and Logistics Ltd" },
-      { name: "description", content: "Book staff transport or hire vehicles for your event with FASWA." },
-      { property: "og:title", content: "Book Staff Transport or Event Hiring — FASWA" },
-      { property: "og:description", content: "Request staff booking or event hiring online and get a reference instantly." },
+      { name: "description", content: "Book staff transport, event hiring, private charters, delivery or a driver by the hour with FASWA." },
+      { property: "og:title", content: "Book FASWA Transport or Hire a Driver by the Hour" },
+      { property: "og:description", content: "Request transport, delivery or hourly driver hire with a 2-hour minimum." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -25,15 +25,16 @@ const OPTIONS = [
   { key: "Event hiring", icon: PartyPopper, title: "Event Hiring" },
   { key: "Private charter", icon: Car, title: "Private Charter" },
   { key: "Delivery", icon: Package, title: "Delivery" },
+  { key: "Hire a Driver", icon: Clock, title: "Hire a Driver" },
 ] as const;
 
 function Booking() {
   const [choice, setChoice] = useState<(typeof OPTIONS)[number]["key"]>("Staff booking");
   return (
     <SiteLayout>
-      <PageHero image={HIACE_IMG} eyebrow="Booking" title="Book with FASWA" text="Staff transport, events, private charters and deliveries." />
+      <PageHero image={HIACE_IMG} eyebrow="Booking" title="Book with FASWA" text="Staff transport, events, private charters, deliveries and driver hire by the hour (minimum 2 hours)." />
       <section className="mx-auto max-w-2xl px-6 py-10 sm:py-12">
-        <div className="grid grid-cols-2 gap-2 border-b pb-5 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 border-b pb-5 sm:grid-cols-3 lg:grid-cols-5">
           {OPTIONS.map((o) => {
             const active = choice === o.key;
             return (
