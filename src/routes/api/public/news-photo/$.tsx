@@ -1,14 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 
-// Serves photos from the private "news-photos" storage bucket so they can be
-// shown on the public news section. Only files inside that bucket are reachable.
+// Serve only photos referenced by publicly readable news or investor records.
 export const Route = createFileRoute("/api/public/news-photo/$")({
   server: {
     handlers: {
       GET: async ({ params }) => {
         const path = params._splat ?? "";
-        if (!path || path.includes("..") || path.startsWith("/")) {
+        if (!path || path.length > 512 || path.includes("..") || path.startsWith("/")) {
           return new Response("Not found", { status: 404 });
         }
         const url = import.meta.env['VITE_SUPABASE_URL'];
@@ -23,13 +22,22 @@ export const Route = createFileRoute("/api/public/news-photo/$")({
             return fetch(input, { ...init, headers });
           } },
         });
-        const { data, error } = await client.storage.from("news-photos").download(path);
+
+        const photoUrl = `/api/public/news-photo/${path}`;
+        const [{ data: newsPhoto }, { data: investorPhoto }] = await Promise.all([
+          client.from("news_posts").select("id").eq("photo_url", photoUrl).maybeSingle(),
+          client.from("investors").select("id").eq("photo_url", photoUrl).maybeSingle(),
+        ]);
+        if (!newsPhoto && !investorPhoto) return new Response("Not found", { status: 404 });
+
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { data, error } = await supabaseAdmin.storage.from("news-photos").download(path);
         if (error || !data) return new Response("Not found", { status: 404 });
         const buf = await data.arrayBuffer();
         return new Response(buf, {
           headers: {
             "Content-Type": data.type || "image/jpeg",
-            "Cache-Control": "public, max-age=31536000, immutable",
+            "Cache-Control": "public, max-age=86400",
           },
         });
       },
