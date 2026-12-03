@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { PageHero, SiteLayout } from "@/components/SiteLayout";
 import { SIENNA_IMG } from "@/lib/fleet";
 import { waLink } from "@/lib/company";
+import { isPublishedInvestor } from "@/lib/investor-visibility";
 
 export const Route = createFileRoute("/investor")({
   head: () => ({
@@ -27,8 +28,8 @@ type InvestorRow = Tables<"investors">;
 function Investor() {
   const [investors, setInvestors] = useState<InvestorRow[]>([]);
   useEffect(() => {
-    supabase.from("investors").select("*").order("created_at", { ascending: true })
-      .then(({ data }) => setInvestors(data ?? []));
+    supabase.from("investors").select("*").eq("is_published", true).order("created_at", { ascending: true })
+      .then(({ data }) => setInvestors((data ?? []).filter(isPublishedInvestor)));
   }, []);
   return (
     <SiteLayout>

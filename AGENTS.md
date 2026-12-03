@@ -15,3 +15,4 @@
 - Public tracking uses a code-scoped database RPC returning only progress fields, never customer contact details or addresses; new booking codes have 12 random hexadecimal characters.
 - Public media routes verify a published record before privileged storage reads, keeping private buckets closed to anonymous access.
 - Public site-content keys are limited to known page prefixes in both application filtering and database access rules.
+- Public investor entries require an explicit staff publication choice so private drafts remain hidden.

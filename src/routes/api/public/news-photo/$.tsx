@@ -26,7 +26,7 @@ export const Route = createFileRoute("/api/public/news-photo/$")({
         const photoUrl = `/api/public/news-photo/${path}`;
         const [{ data: newsPhoto }, { data: investorPhoto }] = await Promise.all([
           client.from("news_posts").select("id").eq("photo_url", photoUrl).maybeSingle(),
-          client.from("investors").select("id").eq("photo_url", photoUrl).maybeSingle(),
+          client.from("investors").select("id").eq("photo_url", photoUrl).eq("is_published", true).maybeSingle(),
         ]);
         if (!newsPhoto && !investorPhoto) return new Response("Not found", { status: 404 });
 
@@ -37,7 +37,7 @@ export const Route = createFileRoute("/api/public/news-photo/$")({
         return new Response(buf, {
           headers: {
             "Content-Type": data.type || "image/jpeg",
-            "Cache-Control": "public, max-age=86400",
+            "Cache-Control": "private, no-store",
           },
         });
       },
