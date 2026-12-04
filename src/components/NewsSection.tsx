@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Clock, MapPin, Newspaper } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
+import { hasPublicBackendConfig } from "@/lib/utils";
 
 export type NewsPost = Tables<"news_posts">;
 
@@ -9,12 +10,32 @@ export function NewsSection() {
   const [posts, setPosts] = useState<NewsPost[] | null>(null);
 
   useEffect(() => {
-    supabase
-      .from("news_posts")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(6)
-      .then(({ data }) => setPosts(data ?? []));
+    if (!hasPublicBackendConfig(import.meta.env["VITE_SUPABASE_URL"], import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"])) {
+      setPosts([]);
+      return;
+    }
+
+    let cancelled = false;
+    try {
+      const request = supabase
+        .from("news_posts")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(6);
+      void Promise.resolve(request)
+        .then(({ data, error }) => {
+          if (!cancelled) setPosts(error ? [] : data ?? []);
+        })
+        .catch(() => {
+          if (!cancelled) setPosts([]);
+        });
+    } catch {
+      setPosts([]);
+    }
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   if (!posts || posts.length === 0) return null;

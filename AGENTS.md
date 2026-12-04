@@ -16,3 +16,4 @@
 - Public media routes verify a published record before privileged storage reads, keeping private buckets closed to anonymous access.
 - Public site-content keys are limited to known page prefixes in both application filtering and database access rules.
 - Public investor entries require an explicit staff publication choice so private drafts remain hidden.
+- Browser features that read the backend on mount must check public VITE settings and use a safe fallback, so missing deployment settings never blank a page without weakening data access.

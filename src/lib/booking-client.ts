@@ -1,9 +1,17 @@
 import { supabase } from "@/integrations/supabase/client";
 import { bookingRequestSchema, normalizeReference, parseTracking, toBookingRecord } from "./booking";
+import { hasPublicBackendConfig } from "@/lib/utils";
+
+function ensurePublicBackend(action: "Booking" | "Tracking") {
+  if (!hasPublicBackendConfig(import.meta.env["VITE_SUPABASE_URL"], import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"])) {
+    throw new Error(`${action} is temporarily unavailable. Please contact our team on WhatsApp.`);
+  }
+}
 
 // Database functions validate public requests without granting access to customer rows.
 export async function createBooking({ data }: { data: unknown }) {
   const request = bookingRequestSchema.parse(data);
+  ensurePublicBackend("Booking");
   let item_photo: string | null = null;
   if (request.service === "Delivery" && request.photo) {
     const bytes = Uint8Array.from(atob(request.photo.data), (c) => c.charCodeAt(0));
@@ -20,6 +28,7 @@ export async function createBooking({ data }: { data: unknown }) {
 export async function trackBooking({ data }: { data: { code: string } }) {
   const code = normalizeReference(data.code);
   if (!/^[A-Z0-9]{4,12}$/.test(code)) return { found: false as const };
+  ensurePublicBackend("Tracking");
   const { data: rows, error } = await supabase.rpc("lookup_booking", { p_code: code });
   if (error) throw new Error("Could not look up that code");
   const row = rows?.[0];

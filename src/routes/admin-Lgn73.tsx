@@ -15,6 +15,7 @@ import { appreciationText, approvalText, deliveryUpdateText, nextDeliveryStage, 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { NewsManager } from "@/components/NewsManager";
 import type { Tables } from "@/integrations/supabase/types";
+import { hasPublicBackendConfig } from "@/lib/utils";
 
 export const Route = createFileRoute("/admin-Lgn73")({
   head: () => ({
@@ -34,17 +35,55 @@ export const Route = createFileRoute("/admin-Lgn73")({
 function AdminPage() {
   const [user, setUser] = useState<User | null>(null);
   const [ready, setReady] = useState(false);
+  const backendReady = hasPublicBackendConfig(import.meta.env["VITE_SUPABASE_URL"], import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"]);
 
   useEffect(() => {
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => setUser(s?.user ?? null));
-    supabase.auth.getUser().then(({ data }) => {
-      setUser(data.user);
+    if (!backendReady) {
       setReady(true);
-    });
-    return () => data.subscription.unsubscribe();
-  }, []);
+      return;
+    }
+    let active = true;
+    let unsubscribe: (() => void) | undefined;
+    try {
+      const { data } = supabase.auth.onAuthStateChange((_e, s) => setUser(s?.user ?? null));
+      unsubscribe = () => data.subscription.unsubscribe();
+      void supabase.auth.getUser()
+        .then(({ data }) => {
+          if (active) {
+            setUser(data.user);
+            setReady(true);
+          }
+        })
+        .catch(() => {
+          if (active) {
+            setReady(true);
+            toast.error("Staff sign-in is unavailable right now.");
+          }
+        });
+    } catch {
+      setReady(true);
+      toast.error("Staff sign-in is unavailable right now.");
+    }
+    return () => {
+      active = false;
+      unsubscribe?.();
+    };
+  }, [backendReady]);
 
   if (!ready) return null;
+  if (!backendReady) return (
+    <div className="min-h-screen bg-background font-sans">
+      <header className="bg-primary text-primary-foreground">
+        <div className="mx-auto max-w-6xl px-6 py-4">
+          <Link to="/" className="font-display text-lg">FASWA<span className="text-accent">.</span> Staff</Link>
+        </div>
+      </header>
+      <main className="mx-auto mt-20 max-w-xl px-6 text-center">
+        <h1 className="font-display text-2xl">Staff sign-in is temporarily unavailable</h1>
+        <p className="mt-3 text-muted-foreground">Please try again later.</p>
+      </main>
+    </div>
+  );
   return (
     <div className="min-h-screen bg-background font-sans">
       <header className="bg-primary text-primary-foreground">
@@ -64,9 +103,14 @@ function AuthForm() {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     setBusy(true);
-    const { error } = await supabase.auth.signInWithPassword({ email: String(f.get("email")), password: String(f.get("password")) });
-    setBusy(false);
-    if (error) toast.error(error.message);
+    try {
+      const { error } = await supabase.auth.signInWithPassword({ email: String(f.get("email")), password: String(f.get("password")) });
+      if (error) toast.error(error.message);
+    } catch {
+      toast.error("Staff sign-in is unavailable right now.");
+    } finally {
+      setBusy(false);
+    }
   }
   return (
     <form onSubmit={onSubmit} className="mx-auto mt-20 max-w-sm space-y-4 rounded-2xl border bg-card p-8 shadow-lift">
@@ -102,9 +146,22 @@ function Dashboard() {
   const [rows, setRows] = useState<Booking[] | null>(null);
   const [query, setQuery] = useState("");
    const load = useCallback(async () => {
-    const { data, error } = await supabase.from("bookings").select("*").order("created_at", { ascending: false });
-    if (error) toast.error(error.message);
-    setRows((data ?? []).filter((b) => b.status !== "archived"));
+    if (!hasPublicBackendConfig(import.meta.env["VITE_SUPABASE_URL"], import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"])) {
+      setRows([]);
+      return;
+    }
+    try {
+      const { data, error } = await supabase.from("bookings").select("*").order("created_at", { ascending: false });
+      if (error) {
+        toast.error(error.message);
+        setRows([]);
+        return;
+      }
+      setRows((data ?? []).filter((b) => b.status !== "archived"));
+    } catch {
+      setRows([]);
+      toast.error("Orders could not be loaded right now.");
+    }
   }, []);
   useEffect(() => { load(); }, [load]);
 
@@ -412,7 +469,17 @@ function approvalMsg(b: Booking) {
 function ItemPhoto({ path }: { path: string }) {
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
-    supabase.storage.from("delivery-photos").createSignedUrl(path, 3600).then(({ data }) => setUrl(data?.signedUrl ?? null));
+    if (!hasPublicBackendConfig(import.meta.env["VITE_SUPABASE_URL"], import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"])) return;
+    let active = true;
+    try {
+      const request = supabase.storage.from("delivery-photos").createSignedUrl(path, 3600);
+      void Promise.resolve(request)
+        .then(({ data }) => { if (active) setUrl(data?.signedUrl ?? null); })
+        .catch(() => { if (active) setUrl(null); });
+    } catch {
+      setUrl(null);
+    }
+    return () => { active = false; };
   }, [path]);
   if (!url) return null;
   return (

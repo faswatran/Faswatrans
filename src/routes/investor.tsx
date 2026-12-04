@@ -8,6 +8,7 @@ import { PageHero, SiteLayout } from "@/components/SiteLayout";
 import { SIENNA_IMG } from "@/lib/fleet";
 import { waLink } from "@/lib/company";
 import { isPublishedInvestor } from "@/lib/investor-visibility";
+import { hasPublicBackendConfig } from "@/lib/utils";
 
 export const Route = createFileRoute("/investor")({
   head: () => ({
@@ -27,9 +28,33 @@ type InvestorRow = Tables<"investors">;
 
 function Investor() {
   const [investors, setInvestors] = useState<InvestorRow[]>([]);
+  const [loadState, setLoadState] = useState<"loading" | "ready" | "unavailable">("loading");
   useEffect(() => {
-    supabase.from("investors").select("*").eq("is_published", true).order("created_at", { ascending: true })
-      .then(({ data }) => setInvestors((data ?? []).filter(isPublishedInvestor)));
+    if (!hasPublicBackendConfig(import.meta.env["VITE_SUPABASE_URL"], import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"])) {
+      setLoadState("unavailable");
+      return;
+    }
+
+    let active = true;
+    try {
+      const request = supabase.from("investors").select("*").eq("is_published", true).order("created_at", { ascending: true });
+      void Promise.resolve(request)
+        .then(({ data, error }) => {
+          if (!active) return;
+          if (error) {
+            setLoadState("unavailable");
+            return;
+          }
+          setInvestors((data ?? []).filter(isPublishedInvestor));
+          setLoadState("ready");
+        })
+        .catch(() => {
+          if (active) setLoadState("unavailable");
+        });
+    } catch {
+      setLoadState("unavailable");
+    }
+    return () => { active = false; };
   }, []);
   return (
     <SiteLayout>
@@ -40,7 +65,13 @@ function Investor() {
         text="The people and partners who believe in FASWA and are helping us build a better way to move."
       />
       <section className="mx-auto max-w-6xl px-6 py-16">
-        {investors.length === 0 ? (
+        {loadState === "unavailable" ? (
+          <div className="mx-auto max-w-xl rounded-2xl border bg-card p-10 text-center">
+            <Handshake className="mx-auto h-10 w-10 text-accent" />
+            <h2 className="mt-4 font-display text-2xl text-primary">Investor information is temporarily unavailable</h2>
+            <p className="mt-3 text-muted-foreground">Please check back later.</p>
+          </div>
+        ) : loadState === "loading" ? null : investors.length === 0 ? (
           <div className="mx-auto max-w-xl rounded-2xl border bg-card p-10 text-center">
             <Handshake className="mx-auto h-10 w-10 text-accent" />
             <h2 className="mt-4 font-display text-2xl text-primary">Investor names will appear here</h2>

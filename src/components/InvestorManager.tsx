@@ -7,6 +7,12 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { Tables } from "@/integrations/supabase/types";
+import { hasPublicBackendConfig } from "@/lib/utils";
+
+const publicBackendIsConfigured = () => hasPublicBackendConfig(
+  import.meta.env["VITE_SUPABASE_URL"],
+  import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"],
+);
 
 export type Investor = Tables<"investors">;
 // Investor photos share the news photo storage and public photo address, under their own folder.
@@ -18,11 +24,24 @@ export function InvestorManager() {
   const [publishNew, setPublishNew] = useState(false);
 
   const load = useCallback(async () => {
-    const { data, error } = await supabase.from("investors").select("*").order("created_at", { ascending: true });
-    if (error) toast.error(error.message);
-    setItems(data ?? []);
+    if (!publicBackendIsConfigured()) {
+      setItems([]);
+      return;
+    }
+    try {
+      const { data, error } = await supabase.from("investors").select("*").order("created_at", { ascending: true });
+      if (error) {
+        toast.error(error.message);
+        setItems([]);
+        return;
+      }
+      setItems(data ?? []);
+    } catch {
+      setItems([]);
+      toast.error("Investor information could not be loaded right now.");
+    }
   }, []);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { void load(); }, [load]);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -32,6 +51,10 @@ export function InvestorManager() {
     const message = String(f.get("message") ?? "").trim();
     const photo = f.get("photo");
     if (!name) return;
+    if (!publicBackendIsConfigured()) {
+      toast.error("Investor editing is temporarily unavailable.");
+      return;
+    }
     setBusy(true);
     try {
       let photo_url: string | null = null;
@@ -55,27 +78,43 @@ export function InvestorManager() {
   }
 
   async function remove(inv: Investor) {
-    const { error } = await supabase.from("investors").delete().eq("id", inv.id);
-    if (error) {
-      toast.error(error.message);
+    if (!publicBackendIsConfigured()) {
+      toast.error("Investor editing is temporarily unavailable.");
       return;
     }
-    if (inv.photo_url?.startsWith(PHOTO_PREFIX)) {
-      await supabase.storage.from("news-photos").remove([inv.photo_url.replace(PHOTO_PREFIX, "")]);
+    try {
+      const { error } = await supabase.from("investors").delete().eq("id", inv.id);
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
+      if (inv.photo_url?.startsWith(PHOTO_PREFIX)) {
+        await supabase.storage.from("news-photos").remove([inv.photo_url.replace(PHOTO_PREFIX, "")]);
+      }
+      toast.success("Investor removed.");
+      await load();
+    } catch {
+      toast.error("Investor could not be removed right now.");
     }
-    toast.success("Investor removed.");
-    load();
   }
 
   async function togglePublished(inv: Investor) {
-    const is_published = !inv.is_published;
-    const { error } = await supabase.from("investors").update({ is_published }).eq("id", inv.id);
-    if (error) {
-      toast.error(error.message);
+    if (!publicBackendIsConfigured()) {
+      toast.error("Investor editing is temporarily unavailable.");
       return;
     }
-    toast.success(is_published ? "Investor published." : "Investor hidden from the public page.");
-    load();
+    const is_published = !inv.is_published;
+    try {
+      const { error } = await supabase.from("investors").update({ is_published }).eq("id", inv.id);
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
+      toast.success(is_published ? "Investor published." : "Investor hidden from the public page.");
+      await load();
+    } catch {
+      toast.error("Investor could not be updated right now.");
+    }
   }
 
   return (

@@ -6,6 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { NewsPost } from "@/components/NewsSection";
+import { hasPublicBackendConfig } from "@/lib/utils";
+
+const publicBackendIsConfigured = () => hasPublicBackendConfig(
+  import.meta.env["VITE_SUPABASE_URL"],
+  import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"],
+);
 
 export function NewsManager() {
   const [posts, setPosts] = useState<NewsPost[] | null>(null);
@@ -13,11 +19,24 @@ export function NewsManager() {
   const formRef = useRef<HTMLFormElement>(null);
 
   const load = useCallback(async () => {
-    const { data, error } = await supabase.from("news_posts").select("*").order("created_at", { ascending: false });
-    if (error) toast.error(error.message);
-    setPosts(data ?? []);
+    if (!publicBackendIsConfigured()) {
+      setPosts([]);
+      return;
+    }
+    try {
+      const { data, error } = await supabase.from("news_posts").select("*").order("created_at", { ascending: false });
+      if (error) {
+        toast.error(error.message);
+        setPosts([]);
+        return;
+      }
+      setPosts(data ?? []);
+    } catch {
+      setPosts([]);
+      toast.error("News could not be loaded right now.");
+    }
   }, []);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { void load(); }, [load]);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -29,6 +48,10 @@ export function NewsManager() {
     const body = String(f.get("body") ?? "").trim();
     const photo = f.get("photo");
     if (!title) return;
+    if (!publicBackendIsConfigured()) {
+      toast.error("News editing is temporarily unavailable.");
+      return;
+    }
 
     setBusy(true);
     try {
@@ -58,16 +81,24 @@ export function NewsManager() {
   }
 
   async function remove(p: NewsPost) {
-    const { error } = await supabase.from("news_posts").delete().eq("id", p.id);
-    if (error) {
-      toast.error(error.message);
+    if (!publicBackendIsConfigured()) {
+      toast.error("News editing is temporarily unavailable.");
       return;
     }
-    if (p.photo_url?.startsWith("/api/public/news-photo/")) {
-      await supabase.storage.from("news-photos").remove([p.photo_url.replace("/api/public/news-photo/", "")]);
+    try {
+      const { error } = await supabase.from("news_posts").delete().eq("id", p.id);
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
+      if (p.photo_url?.startsWith("/api/public/news-photo/")) {
+        await supabase.storage.from("news-photos").remove([p.photo_url.replace("/api/public/news-photo/", "")]);
+      }
+      toast.success("News post deleted.");
+      await load();
+    } catch {
+      toast.error("News post could not be deleted right now.");
     }
-    toast.success("News post deleted.");
-    load();
   }
 
   return (

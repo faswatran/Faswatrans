@@ -18,6 +18,16 @@ describe("Publishable-key bookings", () => {
     await expect(createBooking({ data: { ...contact, service: "Staff booking", full_name: "" } })).rejects.toThrow();
     expect(rpc).not.toHaveBeenCalled();
   });
+  it("fails safely before booking when public backend settings are missing", async () => {
+    vi.stubEnv("VITE_SUPABASE_URL", "");
+    vi.stubEnv("VITE_SUPABASE_PUBLISHABLE_KEY", "");
+    try {
+      await expect(createBooking({ data: { ...contact, service: "Staff booking" } })).rejects.toThrow("Booking is temporarily unavailable");
+      expect(rpc).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
   it("normalizes tracking codes and excludes customer details", async () => {
     rpc.mockResolvedValue({ data: [{ reference: "A1B2C3D4E5F6", service: "Delivery", status: "pending", tracking: [], full_name: "Private name", email: "private@example.com" }], error: null });
     const result = await trackBooking({ data: { code: " #a1b2c3d4e5f6 " } });

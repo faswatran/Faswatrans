@@ -1,3 +1,4 @@
+- [x] Prevent missing public backend settings from blanking pages; add safe fallbacks for content, booking, tracking and staff flows.
 - [x] Short staff/event/charter/delivery booking forms.
 - [x] Delivery tracking page by booking code; staff mark picked up / on the way / delivered.
 - [x] Event and private charter "Mark finished" with thank-you message.
