@@ -10,9 +10,7 @@ import { BOOKING_SERVICES } from "@/lib/booking";
 
 const BOOKING_LINKS = [
   { service: BOOKING_SERVICES[0], title: "Staff Booking", icon: Briefcase },
-  { service: BOOKING_SERVICES[1], title: "Event Hiring", icon: PartyPopper },
   { service: BOOKING_SERVICES[2], title: "Private Charter", icon: Car },
-  { service: BOOKING_SERVICES[3], title: "Delivery", icon: Package },
   { service: BOOKING_SERVICES[4], title: "Hire a Driver", icon: Clock },
 ] as const;
 
@@ -48,11 +46,11 @@ function Index() {
           <p className="mb-4 text-sm font-semibold uppercase tracking-[0.25em] text-accent">{TAGLINE}</p>
           <h1 className="max-w-2xl font-display text-5xl leading-[1.05] md:text-7xl">Moving People. Moving Businesses.</h1>
           <p className="mt-6 max-w-lg text-lg opacity-90">Staff transport, event hiring, driver hire by the hour and logistics across Nigeria.</p>
-          <div className="mt-8 grid w-full max-w-4xl grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-3 lg:grid-cols-5">
+          <div className="mx-auto mt-8 grid w-full max-w-3xl grid-cols-1 gap-x-3 gap-y-4 sm:grid-cols-3">
             {BOOKING_LINKS.map((option) => (
-              <div key={option.service} className="flex min-w-0 flex-col gap-2">
+              <div key={option.service} className="flex min-w-0 flex-col items-center gap-2 text-center">
                 <p className="font-semibold">{option.title}</p>
-                <Button asChild size="lg" variant="accent" className="w-full whitespace-normal">
+                <Button asChild size="lg" variant="accent" className="min-w-40 whitespace-normal">
                   <Link to="/booking" search={{ service: option.service }}>
                     <option.icon />
                     Book Now
