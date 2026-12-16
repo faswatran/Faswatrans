@@ -1,12 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
+import { z } from "zod";
 import { Briefcase, Car, Clock, Package, PartyPopper } from "lucide-react";
 import { BookingForm } from "@/components/BookingForm";
 import { PageHero, SiteLayout } from "@/components/SiteLayout";
 import { HIACE_IMG } from "@/lib/fleet";
+import { BOOKING_SERVICES } from "@/lib/booking";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/booking")({
+  validateSearch: z.object({ service: z.enum(BOOKING_SERVICES).optional() }),
   head: () => ({
     meta: [
       { title: "Book Online — FASWA Transport and Logistics Ltd" },
@@ -29,7 +32,8 @@ const OPTIONS = [
 ] as const;
 
 function Booking() {
-  const [choice, setChoice] = useState<(typeof OPTIONS)[number]["key"]>("Staff booking");
+  const { service: requestedService } = Route.useSearch();
+  const [choice, setChoice] = useState<(typeof OPTIONS)[number]["key"]>(requestedService ?? "Staff booking");
   return (
     <SiteLayout>
       <PageHero image={HIACE_IMG} eyebrow="Booking" title="Book with FASWA" text="Staff transport, events, private charters, deliveries and driver hire by the hour (minimum 2 hours)." />
